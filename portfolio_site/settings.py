@@ -31,11 +31,27 @@ if not SECRET_KEY:
 
 DEBUG = config('DEBUG', default=False, cast=bool)    
 
-ALLOWED_HOSTS = ['my.onrender.com', 'localhost', '127.0.0.1']
+ALLOWED_HOSTS = ['portfolio-site-ebvx.onrender.com', 'localhost', '127.0.0.1']
 
 # Renderの環境変数でホスト名が渡される場合も考慮
 if 'RENDER_EXTERNAL_HOSTNAME' in os.environ:
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+# HTTPS経由のPOST（お問い合わせフォーム）を許可するオリジン
+CSRF_TRUSTED_ORIGINS = [
+    f'https://{host}' for host in ALLOWED_HOSTS
+    if host not in ('localhost', '127.0.0.1')
+]
+
+# 本番環境のセキュリティ設定（manage.py check --deploy 準拠）
+if not DEBUG:
+    # Renderはリバースプロキシ経由のため、元のスキームをこのヘッダーで判定する
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000  # 1年
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 
 # Application definition
@@ -128,11 +144,31 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR / 'static'] 
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
-# 本番環境で静的ファイルを配信する設定（DEBUG=Falseでも配信する）
-if not DEBUG:
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# ストレージ設定（Django 4.2以降の STORAGES 形式）
+# Django 5.2 で STATICFILES_STORAGE / DEFAULT_FILE_STORAGE は削除されたため、
+# 旧形式で書くと黙って無視される点に注意。
+if DEBUG:
+    # 開発環境: 静的ファイルもメディアもローカルから配信
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+else:
+    # 本番環境: 静的ファイルはWhiteNoise（圧縮＋ハッシュ付与）、メディアはCloudinary
+    STORAGES = {
+        'default': {
+            'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }
 
 CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME")
 CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY")
@@ -143,30 +179,28 @@ CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET")
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# メディアファイルの設定（開発環境と本番環境で切り替え）
+# メディアファイルのパス設定（ストレージ本体は上の STORAGES で切り替え）
 if DEBUG:
-    # ローカル開発環境ではローカルファイルシステムを使用
     MEDIA_ROOT = BASE_DIR / 'media'
     MEDIA_URL = '/media/'
-    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
 else:
-    # 本番環境ではCloudinaryを使用
+    # 本番はCloudinaryがURLを生成するため、Django側のMEDIA設定は使わない
     MEDIA_ROOT = None
     MEDIA_URL = ''
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 
 
-# 簡易設定（本番ではSMTP設定に置き換え）
+# メール設定
+# 本番ではSMTP（Gmailなど）を環境変数で指定する。
+# 未設定の場合はコンソール出力にフォールバックするため、.envがなくても起動できる。
+EMAIL_BACKEND = config(
+    'EMAIL_BACKEND',
+    default='django.core.mail.backends.console.EmailBackend',
+)
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 
-#EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # 開発用（ターミナルに出力）
-
-# 本番用（Gmailなど使用時）
-EMAIL_BACKEND = config('EMAIL_BACKEND')
-EMAIL_HOST = config('EMAIL_HOST')
-EMAIL_PORT = config('EMAIL_PORT', cast=int)
-EMAIL_USE_TLS = config('EMAIL_USE_TLS', cast=bool)
-EMAIL_HOST_USER = config('EMAIL_HOST_USER')
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
-
-DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL')
-CONTACT_RECEIVER_EMAIL = config('CONTACT_RECEIVER_EMAIL')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@example.com')
+CONTACT_RECEIVER_EMAIL = config('CONTACT_RECEIVER_EMAIL', default='')
