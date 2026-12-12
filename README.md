@@ -1,83 +1,137 @@
 # ポートフォリオサイト（Django）
 
-Python/Djangoで開発した**Webアプリケーションのポートフォリオサイト**です。  
+[![CI](https://github.com/TechCat-Hello/portfolio-site/actions/workflows/ci.yml/badge.svg)](https://github.com/TechCat-Hello/portfolio-site/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/django-5.2_LTS-092E20?logo=django&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+Python/Djangoで開発した**Webアプリケーションのポートフォリオサイト**です。
 実務で培ったスキルである自動化ツール開発・データ可視化・業務効率化の経験も活かした**4つのプロジェクト**を掲載しています。
 
-![ポートフォリオサイト全体](static/screenshots/portfolio_home.png)  
+![ポートフォリオサイト全体](static/screenshots/portfolio_home.png)
 
 - 🔗 **ポートフォリオサイト（本サイト）**
   - [デプロイ先（Render）](https://portfolio-site-ebvx.onrender.com)
-  - [GitHub リポジトリ](https://github.com/TechCat-Hello/portfolio-site.git)
+  - [GitHub リポジトリ](https://github.com/TechCat-Hello/portfolio-site)
 
 ## 掲載プロジェクト
 
-### 1. **Inventory-app**
+### 1. **TaskSync（リアルタイム同期型タスク管理アプリ）**
+   - 複数ユーザーの操作を**WebSocketで即時同期**するチーム向けタスク管理アプリ
+   - **Django REST Framework + Django Channels / React + Material-UI** の構成
+   - **JWT認証**をWebSocketミドルウェアに組み込み、未認証接続を遮断
+   - タスクのドラッグ&ドロップ並び替えを全クライアントへリアルタイム配信
+   - **Slack連携**：タスクの追加・編集・完了を自動通知
+   - **管理者 / 一般ユーザー**で操作権限を制御
+   - 旧構成（Render + Supabase）から**AWS（CloudFront / S3 / ALB / EC2 / RDS）へ移行**し運用中
+
+   - GitHub: https://github.com/TechCat-Hello/realtime-task-app
+   - デプロイ: https://task-sync.com
+
+   **デモログイン情報**
+   - 管理者 — ユーザー名：`admin` / パスワード：`demo789!`
+   - 一般ユーザー — ユーザー名：`user1` / パスワード：`password123!`
+
+   ※ デモ専用アカウントです。
+   データは予告なくリセットされる可能性があります。
+
+   ![TaskSyncダッシュボード](static/screenshots/tasksync_dashboard.png)
+
+### 2. **Inventory-app**
    - **備品管理**と**貸出申請**を行うアプリ
    - **ログイン機能**付き
    - 備品の**統計情報をグラフ**で表示
    - **CSV / Excel / PDF** 形式での出力
 
-   - GitHub: https://github.com/TechCat-Hello/inventory-app.git
-   - デプロイ:https://inventory-app-x0qh.onrender.com
- 
+   - GitHub: https://github.com/TechCat-Hello/inventory-app
+   - デプロイ: https://inventory-app-x0qh.onrender.com
+
    **デモログイン情報**
    - ユーザー名：`demo_user`
    - パスワード：`DemoPass2025`
 
-   ※ デモ専用アカウントです。  
-   データは予告なくリセットされる可能性があります。  
+   ※ デモ専用アカウントです。
+   データは予告なくリセットされる可能性があります。
 
    ![Inventoryダッシュボード](static/screenshots/user_dashboard.png)
 
-### 2. **地震可視化アプリ**
+### 3. **地震可視化アプリ**
    - **USGS（米国地質調査所）API**を使って**地震データを可視化**
    - **都道府県・マグニチュード・年度で絞り込み**可能
    - **地図上に地震の発生地点をシンボル表示**し、**クリックすると地名と震度を表示**
    - **ログイン機能**付き
-   - **CSV / Excel** 形式での出力  
+   - **CSV / Excel** 形式での出力
 
-   - GitHub: https://github.com/TechCat-Hello/quake_viz.git
+   - GitHub: https://github.com/TechCat-Hello/quake_viz
    - デプロイ: https://quake-viz.onrender.com/login/ （ログイン必須）
 
-
-**デモログイン情報**
+   **デモログイン情報**
    - ユーザー名：`demo_user`
    - パスワード：`Demo2025!`
 
-   ※ デモ専用アカウントです。  
-   データは予告なくリセットされる可能性があります。  
+   ※ デモ専用アカウントです。
+   データは予告なくリセットされる可能性があります。
 
-![地震マップ画面](static/screenshots/results.png)  
+   ![地震マップ画面](static/screenshots/results.png)
 
-
-### 3. **CO2排出量可視化アプリ**
+### 4. **CO2排出量可視化アプリ**
    - **World Bank（世界銀行）の公開データ**を使用して、**国別のCO2排出量を可視化**するアプリ
    - ユーザーが**国・開始年・終了年を指定**可能
    - **CSV / Excel** 形式での出力
 
-   - GitHub: https://github.com/TechCat-Hello/co2_viz.git
-   - デプロイ: https://co2-viz-b6d8014c247d.herokuapp.com　 （ログイン不要）
+   - GitHub: https://github.com/TechCat-Hello/co2_viz
+   - デプロイ: https://co2-viz-b6d8014c247d.herokuapp.com （ログイン不要）
 
    ![CO2排出量画面](static/screenshots/graph_co2viz_page.png)
 
-## 技術スタック
+## 本サイトの構成
 
-- **言語・フレームワーク**: Python 3.x / Django 4.x / Fortran / VBA / HTML / CSS / JavaScript
-- **フロントエンド**: Bootstrap 5 / Leaflet.js
-- **データ可視化・地図表示**: Matplotlib / GMT / ImageMagick
-- **データ分析**: pandas / numpy / Pythonによるデータ集計・可視化
-- **データベース**:
-  - 開発環境: SQLite
-  - 本番環境: PostgreSQL（Supabase）
-- **API連携**: USGS Earthquake API / World Bank API
-- **PDF・CSV・Excel出力**: WeasyPrint / Python標準モジュール / Djangoの出力機能
-- **Webアプリ開発**: ユーザー認証 / CRUD処理 / ダッシュボード分岐 / 管理者機能
-- **開発環境**: VSCode / Visual Studio / Docker / devcontainer
-- **デプロイ**:
-  - Heroku（CO2排出量可視化アプリ）
-  - Render（Inventory-app, 地震可視化アプリ）
-- **OS・CLI**: Linux / Bash
-- **ドキュメント作成・整理**: Markdown / PukiWiki / 英語文献との照合表作成
+| 区分 | 使用技術 |
+|---|---|
+| バックエンド | Python 3.13 / Django 5.2 LTS |
+| フロントエンド | Bootstrap 5 / HTML / CSS |
+| データベース | 開発: SQLite ／ 本番: PostgreSQL（Supabase） |
+| 静的ファイル | WhiteNoise（圧縮＋ハッシュ付与） |
+| 画像ストレージ | Cloudinary |
+| デプロイ | Render（Gunicorn） |
+| CI | GitHub Actions（システムチェック / 静的ファイル / テスト） |
+| 依存管理 | pip-tools（`requirements.in` → `requirements.txt`） |
+
+## セットアップ手順
+
+```bash
+# 1. クローン
+git clone https://github.com/TechCat-Hello/portfolio-site.git
+cd portfolio-site
+
+# 2. 仮想環境
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+# 3. 依存関係
+pip install -r requirements.txt
+
+# 4. 環境変数（.env.example をコピーして SECRET_KEY を設定）
+cp .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+
+# 5. マイグレーションと起動
+python manage.py migrate
+python manage.py runserver
+```
+
+`DATABASE_URL` を設定しない場合はローカルのSQLiteが使われます。
+必要な環境変数は [.env.example](.env.example) を参照してください。
+
+## テスト
+
+```bash
+python manage.py test
+```
+
+モデルのslug自動生成、お問い合わせフォームの検証とSMTP障害時のフォールバック、
+主要ページの表示、slugによるテンプレート振り分けを検証しています。
+`main` へのpush / プルリクエスト時にGitHub Actionsで自動実行されます。
 
 ## 依存関係の固定（Lock運用）
 
@@ -92,10 +146,25 @@ Python/Djangoで開発した**Webアプリケーションのポートフォリ�
 python -m piptools compile requirements.in -o requirements.txt
 ```
 
+## 保有スキル（掲載プロジェクト全体）
+
+- **言語・フレームワーク**: Python / Django / Django REST Framework / Django Channels / React / Fortran / VBA / JavaScript / HTML / CSS
+- **フロントエンド**: Bootstrap 5 / Material-UI / Leaflet.js / WebSocket
+- **インフラ・クラウド**: AWS（CloudFront / S3 / ALB / EC2 / RDS） / Render / Heroku / Docker / devcontainer
+- **データベース**: PostgreSQL / SQLite
+- **データ可視化・地図表示**: Matplotlib / GMT / ImageMagick
+- **データ分析**: pandas / numpy
+- **API連携**: USGS Earthquake API / World Bank API / Slack API
+- **PDF・CSV・Excel出力**: WeasyPrint / Python標準モジュール / Djangoの出力機能
+- **Webアプリ開発**: ユーザー認証（セッション / JWT） / CRUD処理 / ダッシュボード分岐 / 管理者機能 / 権限制御
+- **開発環境・ツール**: VSCode / Visual Studio / Git / GitHub Actions
+- **OS・CLI**: Linux / Bash
+- **ドキュメント作成・整理**: Markdown / PukiWiki / 英語文献との照合表作成
+
 ## License
-This project is licensed under the MIT License.  
+This project is licensed under the MIT License.
 See the [LICENSE](LICENSE) file for details.
 
 ## 📮 Author
-TechCat  
+TechCat
 GitHub: https://github.com/TechCat-Hello

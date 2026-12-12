@@ -1,15 +1,53 @@
+# Render Blueprint（Infrastructure as Code）
+#
+# 現在の本番サービスはRenderダッシュボード上で作成・運用しているため、
+# このファイルは構成を明示するための定義です。
+# Blueprintから新規に環境を作る場合は、sync: false の項目を
+# Renderダッシュボードで入力してください（値はリポジトリに含めません）。
+
 services:
   - type: web
     name: portfolio-site
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn config.wsgi:application
+    runtime: python
+    plan: starter
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput &&
+      python manage.py migrate --noinput
+    startCommand: gunicorn portfolio_site.wsgi:application
+    healthCheckPath: /
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
       - key: DJANGO_SETTINGS_MODULE
-        value: config.settings
-      - key: DATABASE_URL
-        value: （Supabaseの接続URLをここに入れる）
-      - key: SECRET_KEY
-        value: あなたのDjangoシークレットキー
+        value: portfolio_site.settings
       - key: DEBUG
-        value: False
+        value: 'False'
+      # Renderが自動生成（リポジトリに秘密情報を置かない）
+      - key: SECRET_KEY
+        generateValue: true
+      # 以下はダッシュボードで設定する
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: '587'
+      - key: EMAIL_USE_TLS
+        value: 'True'
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: CONTACT_RECEIVER_EMAIL
+        sync: false
