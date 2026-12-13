@@ -104,7 +104,7 @@ Python/Djangoで開発した**Webアプリケーションのポートフォリ�
 | フロントエンド | Bootstrap 5 / HTML / CSS |
 | データベース | 開発: SQLite ／ 本番: PostgreSQL（Supabase） |
 | 静的ファイル | WhiteNoise（圧縮＋ハッシュ付与） |
-| 画像ストレージ | Cloudinary |
+| 掲載内容の管理 | `portfolio/projects.py`（データベースを使わず、コードで管理） |
 | デプロイ | Render（Gunicorn） |
 | CI | GitHub Actions（システムチェック / 静的ファイル / テスト） |
 | 依存管理 | pip-tools（`requirements.in` → `requirements.txt`） |

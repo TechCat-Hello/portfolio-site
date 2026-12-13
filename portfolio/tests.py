@@ -1,12 +1,13 @@
 from smtplib import SMTPException
 from unittest.mock import patch
 
+from django.contrib.staticfiles import finders
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ContactForm
-from .models import Project
+from .projects import PROJECTS, PROJECTS_BY_SLUG
 
 # CIでは DEBUG=False のため本番向けの設定が選択される。
 # - マニフェストストレージ: collectstatic 済みでないと解決できないので素のストレージへ
@@ -24,25 +25,21 @@ HTTP_TEST_SETTINGS = override_settings(
 )
 
 
-class ProjectModelTest(TestCase):
-    """Project.save() の slug 自動生成（自作ロジック）"""
+class ProjectDefinitionTest(TestCase):
+    """portfolio/projects.py の定義の整合性"""
 
-    def test_slug_is_generated_from_title_when_omitted(self):
-        project = Project.objects.create(
-            title='Inventory Manager',
-            description='備品管理アプリ',
-            image='sample.png',
-        )
-        self.assertEqual(project.slug, 'inventory-manager')
+    def test_every_card_image_exists(self):
+        # 綴り違いは画面では画像が表示されないだけで、エラーにならず気づけない
+        for project in PROJECTS:
+            with self.subTest(slug=project.slug):
+                self.assertIsNotNone(
+                    finders.find(project.image),
+                    f'{project.image} が static 配下に見つかりません',
+                )
 
-    def test_explicit_slug_is_not_overwritten(self):
-        project = Project.objects.create(
-            title='Inventory Manager',
-            slug='custom-slug',
-            description='備品管理アプリ',
-            image='sample.png',
-        )
-        self.assertEqual(project.slug, 'custom-slug')
+    def test_slugs_are_unique(self):
+        # 重複すると後勝ちで上書きされ、一方の詳細ページに到達できなくなる
+        self.assertEqual(len(PROJECTS_BY_SLUG), len(PROJECTS))
 
 
 class ContactFormTest(TestCase):
@@ -74,31 +71,39 @@ class PageSmokeTest(TestCase):
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)
 
+    def test_project_pages_issue_no_database_queries(self):
+        # 掲載内容をコードで持つ目的そのもの。
+        # DBを参照する実装に戻ると、Supabaseの停止中に公開ページが表示できなくなる
+        with self.assertNumQueries(0):
+            self.client.get(reverse('portfolio:home'))
+            self.client.get(reverse('portfolio:apps_list'))
+            for project in PROJECTS:
+                self.client.get(
+                    reverse('portfolio:project_detail', args=[project.slug])
+                )
+
+    def test_apps_list_shows_every_project(self):
+        # テンプレートの属性名を間違えても200は返るため、中身まで確認する
+        response = self.client.get(reverse('portfolio:apps_list'))
+
+        for project in PROJECTS:
+            with self.subTest(slug=project.slug):
+                self.assertContains(response, project.title)
+                self.assertContains(response, project.description[0])
+
 
 @HTTP_TEST_SETTINGS
 class ProjectDetailTemplateTest(TestCase):
     """slug に応じて専用テンプレートへ振り分けられること"""
 
-    def test_known_slugs_use_dedicated_templates(self):
-        cases = {
-            'quake-viz': 'quake_detail.html',
-            'inventory-manager': 'inventory_detail.html',
-            'co2-viz': 'co2_detail.html',
-            'tasksync': 'tasksync_detail.html',
-        }
-        for slug, template_name in cases.items():
-            with self.subTest(slug=slug):
-                Project.objects.create(
-                    title=slug,
-                    slug=slug,
-                    description='テスト用',
-                    image='sample.png',
-                )
+    def test_each_project_uses_its_own_template(self):
+        for project in PROJECTS:
+            with self.subTest(slug=project.slug):
                 response = self.client.get(
-                    reverse('portfolio:project_detail', args=[slug])
+                    reverse('portfolio:project_detail', args=[project.slug])
                 )
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, template_name)
+                self.assertTemplateUsed(response, project.template)
 
     def test_unknown_slug_returns_404(self):
         response = self.client.get(
