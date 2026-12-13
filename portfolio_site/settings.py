@@ -64,8 +64,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'portfolio',
-    'cloudinary',
-    'cloudinary_storage',
 ]
 
 MIDDLEWARE = [
@@ -149,44 +147,28 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # ストレージ設定（Django 4.2以降の STORAGES 形式）
 # Django 5.2 で STATICFILES_STORAGE / DEFAULT_FILE_STORAGE は削除されたため、
 # 旧形式で書くと黙って無視される点に注意。
-if DEBUG:
-    # 開発環境: 静的ファイルもメディアもローカルから配信
-    STORAGES = {
-        'default': {
-            'BACKEND': 'django.core.files.storage.FileSystemStorage',
-        },
-        'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
-        },
-    }
-else:
-    # 本番環境: 静的ファイルはWhiteNoise（圧縮＋ハッシュ付与）、メディアはCloudinary
-    STORAGES = {
-        'default': {
-            'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
-        },
-        'staticfiles': {
-            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
-        },
-    }
+#
+# 本番の静的ファイルはWhiteNoiseが圧縮しハッシュを付与するため、
+# デプロイ時に collectstatic を実行する必要があります。
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
 
-CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME")
-CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY")
-CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET")
+# アップロードされるファイルは扱わないため、MEDIA_ROOT / MEDIA_URL は設定しません。
+# 掲載プロジェクトの画像は static/screenshots/ に置き、portfolio/projects.py から参照します。
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# メディアファイルのパス設定（ストレージ本体は上の STORAGES で切り替え）
-if DEBUG:
-    MEDIA_ROOT = BASE_DIR / 'media'
-    MEDIA_URL = '/media/'
-else:
-    # 本番はCloudinaryがURLを生成するため、Django側のMEDIA設定は使わない
-    MEDIA_ROOT = None
-    MEDIA_URL = ''
 
 
 # メール設定
