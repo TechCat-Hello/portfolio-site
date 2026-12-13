@@ -18,12 +18,14 @@ Python/Djangoで開発した**Webアプリケーションのポートフォリ�
 
 ### 1. **TaskSync（リアルタイム同期型タスク管理アプリ）**
    - 複数ユーザーの操作を**WebSocketで即時同期**するチーム向けタスク管理アプリ
-   - **Django REST Framework + Django Channels / React + Material-UI** の構成
-   - **JWT認証**をWebSocketミドルウェアに組み込み、未認証接続を遮断
+   - **Django REST Framework + Django Channels / React 19 + Material-UI** の構成
+   - **JWT認証**：接続直後の最初のメッセージでトークンを検証し、認証できない接続を切断（トークンがアクセスログに残らない方式）
    - タスクのドラッグ&ドロップ並び替えを全クライアントへリアルタイム配信
    - **Slack連携**：タスクの追加・編集・完了を自動通知
-   - **管理者 / 一般ユーザー**で操作権限を制御
+   - **管理者 / 一般ユーザー**で操作権限を制御（管理者でも他ユーザーのタスクの編集・削除は不可）
+   - 登録APIのレート制限、有効期限付きのパスワード再設定リンク
    - 旧構成（Render + Supabase）から**AWS（CloudFront / S3 / ALB / EC2 / RDS）へ移行**し運用中
+   - 自動テストをGitHub Actionsで実行
 
    - GitHub: https://github.com/TechCat-Hello/realtime-task-app
    - デプロイ: https://task-sync.com
@@ -37,29 +39,36 @@ Python/Djangoで開発した**Webアプリケーションのポートフォリ�
 
    ![TaskSyncダッシュボード](static/screenshots/tasksync_dashboard.png)
 
-### 2. **Inventory-app**
-   - **備品管理**と**貸出申請**を行うアプリ
-   - **ログイン機能**付き
-   - 備品の**統計情報をグラフ**で表示
-   - **CSV / Excel / PDF** 形式での出力
+### 2. **Inventory Manager（備品管理アプリ）**
+   - 備品の**貸出・返却と履歴**を管理するDjango製の業務支援アプリ
+   - **1個ずつの部分返却**に対応
+   - **在庫数をカラムに保存せず、貸出・返却のイベントから計算する設計**。過去の月の集計値が後から変わらない
+   - `select_for_update()` による**同時貸出時の排他制御**
+   - 管理者向けの3種類の月別グラフ（貸出実績 / 月末時点の稼働率 / 延滞件数）
+   - **CSV / Excel / PDF** 出力（画面で絞り込んだ条件がそのまま出力に反映）
+   - **自動テスト23件**を**本番と同じPostgreSQL**上でGitHub Actionsが実行
 
    - GitHub: https://github.com/TechCat-Hello/inventory-app
    - デプロイ: https://inventory-app-x0qh.onrender.com
 
    **デモログイン情報**
-   - ユーザー名：`demo_user`
-   - パスワード：`DemoPass2025`
+   - 管理ユーザー — ユーザー名：`demo_admin_user` / パスワード：`demo1234`
+   - 一般ユーザー — ユーザー名：`demo_user` / パスワード：`DemoPass2025`
 
    ※ デモ専用アカウントです。
    データは予告なくリセットされる可能性があります。
 
-   ![Inventoryダッシュボード](static/screenshots/user_dashboard.png)
+   ![Inventory 管理者ダッシュボードの月別貸出実績グラフ](static/screenshots/inventory_admin_chart_flow.png)
 
-### 3. **地震可視化アプリ**
+### 3. **地震可視化アプリ（quake_viz）**
    - **USGS（米国地質調査所）API**を使って**地震データを可視化**
-   - **都道府県・マグニチュード・年度で絞り込み**可能
-   - **地図上に地震の発生地点をシンボル表示**し、**クリックすると地名と震度を表示**
-   - **ログイン機能**付き
+   - **都道府県・年・マグニチュードで絞り込み**可能
+   - **地図上に震源を表示**し、**クリックすると場所・発生時刻・マグニチュードを表示**
+   - 都道府県の判定を矩形から**境界ポリゴンの内外判定**に置き換え、取りこぼしと隣接県の混入を解消
+   - 陸域はポリゴン、海域は「最も近い県が30km以内」とする2段階判定で「○○県沖」に対応
+   - API由来のUTCを**日本時間に統一**し、件数上限による取りこぼしを画面に明示
+   - 出力ファイルに検索条件・時刻の基準・データ出典を記録
+   - **自動テスト68件**を**本番と同じPostgreSQL**上でGitHub Actionsが実行
    - **CSV / Excel** 形式での出力
 
    - GitHub: https://github.com/TechCat-Hello/quake_viz
@@ -74,9 +83,12 @@ Python/Djangoで開発した**Webアプリケーションのポートフォリ�
 
    ![地震マップ画面](static/screenshots/results.png)
 
-### 4. **CO2排出量可視化アプリ**
-   - **World Bank（世界銀行）の公開データ**を使用して、**国別のCO2排出量を可視化**するアプリ
-   - ユーザーが**国・開始年・終了年を指定**可能
+### 4. **CO₂排出量可視化アプリ（co2_viz）**
+   - **World Bank（世界銀行）の公開データ**を使用して、**国別のCO₂排出量を可視化**するアプリ
+   - **地域別にグループ分けしたプルダウン**から国を選択（主要100か国）、開始年・終了年を指定（1960〜2024年）
+   - 取得したデータを一覧表と**棒グラフ（matplotlib）**で表示
+   - APIの応答を**データベースにキャッシュ**し、同じ国で期間を変えた再検索では外部APIを呼び出さない
+   - GitHub Actionsで **ruff によるLintとテスト**を自動実行
    - **CSV / Excel** 形式での出力
 
    - GitHub: https://github.com/TechCat-Hello/co2_viz

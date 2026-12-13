@@ -110,29 +110,54 @@
 
     <div class="mb-5">
         <h2 class="section-title">主な使用技術</h2>
-        <p class="mb-0">Python / Django / Pandas / matplotlib / Bootstrap / World Bank API</p>
+        <p class="mb-0">
+            【Backend】Python 3.13 / Django 5.2 / PostgreSQL（本番）/ SQLite（開発）<br>
+            【データ処理・描画】pandas / openpyxl / matplotlib（Aggバックエンド）<br>
+            【インフラ・CI】Heroku / Gunicorn / WhiteNoise / GitHub Actions（ruffによるLint＋テスト）<br>
+            【外部API】World Bank Indicators API（指標: <code>EN.GHG.CO2.MT.CE.AR5</code>）
+        </p>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">主な機能</h2>
         <ul class="list-group">
-            <li class="list-group-item">World Bank APIを使ったCO₂排出量データの自動取得</li>
-            <li class="list-group-item">国ごとのCO₂排出量を棒グラフで可視化</li>
-            <li class="list-group-item">国と年のフィルタリング機能</li>
-            <li class="list-group-item">CSV・Excel出力機能</li>
-            <li class="list-group-item">レスポンシブデザインによるPC・スマホ対応</li>
+            <li class="list-group-item"><strong>地域別にグループ分けしたプルダウンからの国名選択</strong>（主要100か国）</li>
+            <li class="list-group-item">対象期間（開始年・終了年）の指定（1960〜2024年）</li>
+            <li class="list-group-item">取得したデータの一覧表と棒グラフ（matplotlib）での表示</li>
+            <li class="list-group-item">CSV / Excel 形式でのダウンロード</li>
+            <li class="list-group-item">年の指定ミスやAPI障害時のエラー画面表示</li>
+            <li class="list-group-item">レスポンシブデザインによるPC・スマートフォン対応</li>
         </ul>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">開発時の工夫と技術的ポイント</h2>
         <ul class="list-group">
-            <li class="list-group-item">APIレスポンスの不整合や欠損データに対応し、エラー発生時にメッセージを表示</li>
-            <li class="list-group-item">入力フォームのバリデーションを充実させ、不正な値入力を防止し安定した動作を実現</li>
-            <li class="list-group-item">レスポンシブデザイン対応（Bootstrap利用）でスマートフォンからの操作も考慮</li>
-            <li class="list-group-item">グラフ描画にMatplotlibを利用し、視覚的にわかりやすいデータ表示を実現</li>
-            <li class="list-group-item">データのCSV・Excelダウンロード機能を実装し、ユーザーが外部活用できるように提供</li>
-            <li class="list-group-item">グラフは棒グラフ形式を選択し、時系列の変化が一目でわかる視覚表現を意識</li>
+            <li class="list-group-item">
+                <strong>国の選択を自由入力から地域別のプルダウンに変更しました。</strong>
+                国名の表記ゆれで結果が得られない状態を避けるためで、アジア・ヨーロッパなど地域ごとに分けて選びやすくしています
+            </li>
+            <li class="list-group-item">
+                <strong>APIの応答をデータベースにキャッシュしています。</strong>
+                国ごとに全期間をまとめて保持するため、同じ国で期間を変えて検索し直した場合も外部APIへの再リクエストが発生しません
+            </li>
+            <li class="list-group-item">
+                <strong>対象国を実際にデータが存在する国に絞りました。</strong>
+                選択できるのに必ず「データなし」しか返らない選択肢を並べない方針とし、
+                世界銀行がCO₂排出量データを提供している主要国のみを掲載しています
+            </li>
+            <li class="list-group-item">
+                グラフ描画はWebサーバー上で画面表示を伴わずに処理するため、matplotlibの <code>Agg</code> バックエンドを使用しています
+            </li>
+            <li class="list-group-item">
+                Excel出力では年を数値として書き込み、ダウンロード後にそのまま並べ替え・集計ができます
+            </li>
+            <li class="list-group-item">
+                年の指定ミスやAPI障害時には専用のエラー画面を表示し、原因が利用者に伝わるようにしています
+            </li>
+            <li class="list-group-item">
+                GitHub Actionsで、<code>ruff</code> によるLintとDjangoのテストをpush / Pull Request時に自動実行しています
+            </li>
         </ul>
     </div>
 
@@ -145,13 +170,13 @@
         </div>
 
         <div class="mb-5 text-center">
-            <img src="{% static 'screenshots/main_co2viz_page.png' %}" class="img-fluid rounded shadow" alt="国と年代でのフィルタリング画面">
-            <div class="screenshot-caption">国名と対象年を指定して、World Bank APIから排出データを取得</div>
+            <img src="{% static 'screenshots/main_co2viz_page.png' %}" class="img-fluid rounded shadow" alt="地域別プルダウンで国を選択する入力フォーム">
+            <div class="screenshot-caption">地域別のプルダウンから国を選び、対象期間を指定してデータを取得</div>
         </div>
     </div>
 
     <div class="mb-3 d-flex flex-wrap gap-3">
-        <a href="https://github.com/TechCat-Hello/co2_viz.git" class="btn btn-outline-dark btn-lg" target="_blank">
+        <a href="https://github.com/TechCat-Hello/co2_viz" class="btn btn-outline-dark btn-lg" target="_blank">
             GitHubでコードを見る
         </a>
         <a href="https://co2-viz-b6d8014c247d.herokuapp.com" class="btn btn-primary btn-lg" target="_blank">

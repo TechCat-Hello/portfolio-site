@@ -98,44 +98,75 @@
 
 <!-- ページ本文 -->
 <div class="container py-5 bg-light">
-    <h1 class="mb-4 display-5 fw-bold text-primary">Inventory-app（備品管理アプリ）</h1>
+    <h1 class="mb-4 display-5 fw-bold text-primary">Inventory Manager（備品管理アプリ）</h1>
 
     <div class="mb-5">
         <h2 class="section-title">概要</h2>
         <p class="lead">
-            社内の備品を効率的に管理・貸出・返却・履歴管理できるDjango製の業務支援アプリです。<br>
-            管理者と一般ユーザーの2種類の権限に対応し、<br>
-            データ出力・グラフ可視化・PDF出力など、実務に即した機能を備えています。
+            社内の備品の貸出・返却と、その履歴を管理するDjango製の業務支援アプリです。<br>
+            管理者と一般ユーザーの2種類の権限に対応し、1個ずつの部分返却にも対応しています。<br>
+            貸出状況のグラフ表示と、CSV / Excel / PDF でのデータ出力を備えています。
         </p>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">主な使用技術</h2>
-        <p class="mb-0">Python / Django / Bootstrap / WeasyPrint / Chart.js</p>
+        <p class="mb-0">
+            【Backend】Python 3.13 / Django 5.2 LTS / PostgreSQL<br>
+            【Frontend】Bootstrap 5 / Chart.js 4.4<br>
+            【出力】openpyxl（Excel）/ WeasyPrint（PDF・日本語フォント同梱）<br>
+            【インフラ・開発環境】Docker / Render / Supabase / GitHub Actions
+        </p>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">主な機能</h2>
         <ul class="list-group">
-            <li class="list-group-item">備品の登録・編集・削除機能</li>
-            <li class="list-group-item">貸出・返却申請の管理および履歴記録</li>
-            <li class="list-group-item">ユーザー権限による管理者・一般ユーザーの機能制御</li>
-            <li class="list-group-item">カテゴリ別の貸出状況グラフ表示（Chart.js使用）</li>
-            <li class="list-group-item">CSV・Excel・PDFでのデータ出力機能</li>
-            <li class="list-group-item">レスポンシブデザインによるPC・スマホ対応</li>
+            <li class="list-group-item">備品の登録・編集・削除と、備品名・カテゴリ・説明からのキーワード検索</li>
+            <li class="list-group-item"><strong>部分返却に対応した貸出・返却管理</strong>（貸出個数・返却予定日の指定、1個ずつの返却が可能）</li>
+            <li class="list-group-item">権限によるダッシュボードの切り替え（管理者は全ユーザーの貸出状況、一般ユーザーは自分の貸出状況）</li>
+            <li class="list-group-item">管理者向けの3種類の月別グラフ（貸出実績 / 月末時点の稼働率 / 延滞件数）</li>
+            <li class="list-group-item">貸出履歴の CSV / Excel / PDF 出力。<strong>画面で絞り込んだ条件がそのまま出力にも反映</strong>されます</li>
+            <li class="list-group-item">返却期限までの残日数をバッジで表示し、延滞・期限間近を色で区別</li>
+            <li class="list-group-item">レスポンシブデザインによるPC・スマートフォン対応</li>
         </ul>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">開発時の工夫と技術的ポイント</h2>
         <ul class="list-group">
-            <li class="list-group-item">ログイン後、ユーザー権限（管理者 / 一般ユーザー）に応じて異なるダッシュボードへ自動リダイレクトし、業務上の役割分担を明確に反映</li>
-            <li class="list-group-item">管理者はすべての備品情報を管理可能、一般ユーザーは自分が登録した備品のみ編集・削除できるように制御（Djangoの認可機構を活用）</li>
-            <li class="list-group-item">CSV・Excel・PDF出力機能を実装し、出力フォーマットごとに使いやすさと可読性を意識（PDFはWeasyPrintで日本語対応）</li>
-            <li class="list-group-item">貸出状況をカテゴリ別にグラフ化し、視覚的に在庫管理状況を把握できるUIを構築</li>
-            <li class="list-group-item">レスポンシブデザイン対応（Bootstrap利用）でスマートフォンからの操作も考慮</li>
-            <li class="list-group-item">各種フォームでは入力値のバリデーションを行い、エラー時に適切なメッセージを表示</li>
-            <li class="list-group-item">Django のテンプレート継承を活用してヘッダーやボタンスタイルを統一し、保守性と見た目の一貫性を両立</li>
+            <li class="list-group-item">
+                <strong>在庫数を保存せず、貸出・返却のイベントから計算する設計にしました。</strong>
+                貸出のたびに在庫数のカラムを増減させると、過去の月のグラフが返却のたびに書き換わります。
+                「1月に何個貸し出したか」は確定した事実のため、保有総数・貸出数・返却履歴という変化しない記録だけを残し、
+                空き数・未返却数・稼働率はそこから導出しています。これにより部分返却も正しく表現できます
+            </li>
+            <li class="list-group-item">
+                <strong>同時貸出による在庫のマイナスを防止。</strong>
+                残り1個の備品を2人が同時に借りようとすると、在庫確認と保存の間に割り込みが発生します。
+                <code>select_for_update()</code> で対象行をロックし、ロック取得後に空き数を数え直してから保存しています
+            </li>
+            <li class="list-group-item">
+                <strong>グラフデータのエスケープ。</strong>
+                品目名は一般ユーザーが自由に入力でき、その名前は管理者のグラフにも表示されます。
+                品目名を経由して管理者のブラウザ上でスクリプトが実行される状態を避けるため、Djangoの <code>json_script</code> を通しています
+            </li>
+            <li class="list-group-item">
+                管理者のグラフは、その月に発生した量（貸出実績）と、ある時点の残高（月末の稼働率・延滞件数）を分けて設計。
+                前者は確定すると動かない値、後者は月末時点で数え直す値です
+            </li>
+            <li class="list-group-item">
+                Excelは日付を文字列ではなく日付セルとして書き込んでいるため、ダウンロード後にそのまま並べ替え・絞り込みができます
+            </li>
+            <li class="list-group-item">
+                <strong>自動テスト23件をGitHub Actionsで実行。</strong>
+                権限・XSS・排他制御・集計の境界条件など、説明できる理由のあるものに絞っています。
+                行ロックのテストはSQLiteでは意味を持たないため、<strong>本番と同じPostgreSQL</strong>上で実行しています
+            </li>
+            <li class="list-group-item">
+                ER図はMermaidで記述。カラム名を変更したときに図だけが古くなることを避けるためで、
+                実際に <code>quantity</code> → <code>total_quantity</code> の改名時にそれが起きました
+            </li>
         </ul>
     </div>
 
@@ -143,23 +174,28 @@
         <h2 class="section-title">スクリーンショット</h2>
 
         <div class="mb-5 text-center">
-            <img src="{% static 'screenshots/user_rental_export_buttons.png' %}" class="img-fluid rounded shadow" alt="一般ユーザーダッシュボード画面上部">
-            <div class="screenshot-caption">一般ユーザーダッシュボード（出力・申請機能）</div>
+            <img src="{% static 'screenshots/user_rental_export_buttons.png' %}" class="img-fluid rounded shadow" alt="一般ユーザーの貸出一覧表と出力ボタン">
+            <div class="screenshot-caption">貸出一覧表（「未返却 / 貸出数」で部分返却の状況と、返却予定日までの残日数を表示）</div>
         </div>
 
         <div class="mb-5 text-center">
-            <img src="{% static 'screenshots/user_graph.png' %}" class="img-fluid rounded shadow" alt="一般ユーザーダッシュボード画面下部">
-            <div class="screenshot-caption">一般ユーザーダッシュボード（貸出状況グラフ）</div>
+            <img src="{% static 'screenshots/inventory_user_charts.png' %}" class="img-fluid rounded shadow" alt="一般ユーザーの月別貸出実績グラフ">
+            <div class="screenshot-caption">月別貸出実績グラフ（借りた月に計上するため、返却しても過去の月の値は変わりません）</div>
+        </div>
+
+        <div class="mb-5 text-center">
+            <img src="{% static 'screenshots/inventory_admin_chart_flow.png' %}" class="img-fluid rounded shadow" alt="管理者ダッシュボードの月別貸出実績グラフ">
+            <div class="screenshot-caption">管理者ダッシュボード：月別の貸出実績を品目別の積み上げ棒で表示</div>
         </div>
 
         <div class="mb-5 text-center">
             <img src="{% static 'screenshots/rentable_items_list.png' %}" class="img-fluid rounded shadow" alt="備品一覧画面">
-            <div class="screenshot-caption">備品一覧画面</div>
+            <div class="screenshot-caption">備品一覧画面（貸出可能数が0の備品は「在庫なし」と表示し、貸出ボタンを出しません）</div>
         </div>
     </div>
 
     <div class="mb-3 d-flex flex-wrap gap-3">
-        <a href="https://github.com/TechCat-Hello/inventory-app.git" class="btn btn-outline-dark btn-lg" target="_blank">
+        <a href="https://github.com/TechCat-Hello/inventory-app" class="btn btn-outline-dark btn-lg" target="_blank">
             GitHubでコードを見る
         </a>
         <a href="https://inventory-app-x0qh.onrender.com" class="btn btn-primary btn-lg" target="_blank">
@@ -169,9 +205,16 @@
 
     <div class="alert alert-secondary mt-1" role="alert">
         <strong>【デモログイン情報】</strong><br>
+        <strong>管理ユーザー：</strong><br>
+        ユーザー名：<code>demo_admin_user</code><br>
+        パスワード：<code>demo1234</code><br>
+        <br>
+        <strong>一般ユーザー：</strong><br>
         ユーザー名：<code>demo_user</code><br>
         パスワード：<code>DemoPass2025</code><br>
-        ※ログイン画面で上記の情報をご入力ください。
+        <br>
+        ※ログイン画面で上記の情報をご入力ください。権限によって表示されるダッシュボードが変わります。<br>
+        ※本番環境では新規登録とパスワードリセットを無効化しています。
     </div>
 
     <a href="{% url 'portfolio:apps_list' %}" class="btn btn-link">← アプリ一覧に戻る</a>

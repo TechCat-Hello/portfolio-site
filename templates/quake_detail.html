@@ -103,37 +103,84 @@
     <div class="mb-5">
         <h2 class="section-title">概要</h2>
         <p class="lead">
-            USGS（米国地質調査所）のAPIから取得した地震データを日本地図上にマッピングし、<br>
-            都道府県や年度で絞り込み検索が可能なインタラクティブなDjangoアプリです。
+            USGS（米国地質調査所）のAPIから取得した地震データを日本地図上に表示し、<br>
+            都道府県・年・マグニチュードで絞り込み検索ができるDjangoアプリです。<br>
+            このアプリで最も時間をかけたのは、<strong>画面は正常に見えているのに実はデータが欠けている</strong>種類の不具合を見つけて解消することでした。
         </p>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">主な使用技術</h2>
-        <p class="mb-0">Python / Django / JavaScript / Leaflet.js / USGS API </p>
+        <p class="mb-0">
+            【Backend】Python / Django 5.2 / PostgreSQL（本番）/ SQLite（開発）<br>
+            【Frontend】Bootstrap 5 / JavaScript / Leaflet.js（地図）/ SheetJS（Excel出力）<br>
+            【インフラ・CI】Render / Gunicorn / WhiteNoise / GitHub Actions<br>
+            【外部API】USGS Earthquake Catalog API
+        </p>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">主な機能</h2>
         <ul class="list-group">
-            <li class="list-group-item">USGS APIを使った地震データの取得・更新</li>
-            <li class="list-group-item">Leaflet.jsによる地図上の地震発生地点の可視化</li>
-            <li class="list-group-item">マップ上のマーカーをクリックすると、場所・発生時刻・マグニチュードを表示</li>
-            <li class="list-group-item">日付・マグニチュード・都道府県での絞り込み機能</li>
-            <li class="list-group-item">地震発生履歴のCSV・Excel出力機能</li>
-            <li class="list-group-item">レスポンシブデザインによるPC・スマホ対応</li>
+            <li class="list-group-item">都道府県・年・マグニチュードの範囲を指定しての検索</li>
+            <li class="list-group-item">Leaflet.jsによる地図上への震源の表示。マーカーをクリックすると場所・発生時刻・マグニチュードを表示</li>
+            <li class="list-group-item">結果一覧のテーブル表示とページネーション</li>
+            <li class="list-group-item">CSV / Excel 形式でのデータ出力</li>
+            <li class="list-group-item">過去の検索履歴の表示・削除（マイページ）</li>
+            <li class="list-group-item">レスポンシブデザインによるPC・スマートフォン対応</li>
         </ul>
     </div>
 
     <div class="mb-5">
         <h2 class="section-title">開発時の工夫と技術的ポイント</h2>
         <ul class="list-group">
-            <li class="list-group-item">ユーザー入力（年、都道府県、マグニチュード）に応じて地震データをフィルタリングし、対象地域の情報を抽出</li>
-            <li class="list-group-item">取得した地震データは1ページあたり10件ずつのページネーションに対応し、大量データでも快適に閲覧可能</li>
-            <li class="list-group-item">地図上のマーカークリックで、地震の場所・発生日時・マグニチュードの詳細情報を表示し、インタラクティブ性を向上</li>
-            <li class="list-group-item">Djangoのフォームを使った入力データのバリデーションを実装し、エラー時に明確なフィードバックを表示</li>
-            <li class="list-group-item">UIにスライダーを導入し、マグニチュードの範囲指定を動的に行い操作性を向上</li>
-            <li class="list-group-item">プルダウンでの年度と都道府県の選択により誤入力を防ぎつつ、絞り込み検索を実現</li>
+            <li class="list-group-item">
+                <strong>都道府県の判定を矩形からポリゴン判定に置き換えました。</strong>
+                当初は都道府県ごとに手入力した緯度経度の矩形で絞り込んでいましたが、矩形は県の形とずれるため、
+                取りこぼしや隣接県の混入が発生していました（2018年大阪府北部地震の震源は、どの県の矩形にも入りませんでした）。
+                境界ポリゴンを同梱し、レイキャスティング法による内外判定に変更。
+                APIに渡す矩形もポリゴンから計算するようにして、手入力の座標表そのものを無くしています
+            </li>
+            <li class="list-group-item">
+                <strong>「○○県沖」を取りこぼさない2段階の判定。</strong>
+                日本の地震は海域で発生するものが多く、陸地ポリゴン内だけに絞ると千葉県東方沖・宮城県沖などが結果から消えます
+                （千葉県は10年分で396件が160件になりました）。
+                一方で単純に距離で広げると隣接県の内陸まで含まれます。
+                そこで「陸地ポリゴン内ならその県。どの県にも入らない場合のみ、最も近い県が30km以内ならその県の沖とみなす」という判定にしました
+            </li>
+            <li class="list-group-item">
+                <strong>外部データを検証してから採用しました。</strong>
+                境界データの入れ替え後、県庁所在地47件に加えて主要な離島47件が正しい都道府県に判定されるかを確認。
+                採用した境界データでは奄美群島が沖縄県として収録されていたため、鹿児島県へ移す補正を加え、その補正をテストで固定しています
+            </li>
+            <li class="list-group-item">
+                <strong>時刻を日本時間に統一しました。</strong>
+                USGS APIが返すのはUTCで、そのまま表示していたため東北地方太平洋沖地震が14:46ではなく05:46と9時間ずれていました。
+                画面・地図・CSV・Excelのすべてを日本時間に変換し、見出しにも基準を明記しています
+            </li>
+            <li class="list-group-item">
+                <strong>件数上限による取りこぼしを画面に明示しました。</strong>
+                APIへのリクエストは1回2,000件が上限で、件数の多い年（2011年は該当5,776件）では一部の期間が結果から抜けていました。
+                取得順をマグニチュード順に変更したうえで表示は時刻順に並べ直し、
+                打ち切りが発生したときだけ「約5,776件のうち2,000件を取得し、そのうち1,972件を表示中」と画面に表示します
+            </li>
+            <li class="list-group-item">
+                <strong>出力ファイルを単体で意味が分かるものにしました。</strong>
+                ファイル名に検索条件を含め（例：<code>earthquake_data_石川県_2024_M7.0-10.0.xlsx</code>）、
+                検索条件・時刻の基準・データ出典・件数上限の注意書きをファイル自体に記録しています。
+                Excelはマグニチュードを数値セルとして書き込み、ダウンロード後に並べ替えや平均の計算ができます
+            </li>
+            <li class="list-group-item">
+                <strong>自動テスト68件をGitHub Actionsで実行。</strong>
+                ポリゴン判定・データ補正・検索と履歴保存まわりの挙動を、<strong>本番と同じPostgreSQL</strong>上で検証しています
+            </li>
+            <li class="list-group-item">
+                公開範囲の制限として新規登録機能を無効化し、管理画面のパスも環境変数で差し替えられるようにしています。
+                <code>manage.py check --deploy</code> はHSTSプリロード（一度登録すると取り消しが難しいため意図的に未設定）を除いて指摘ゼロです
+            </li>
+            <li class="list-group-item">
+                地震データは自前のデータベースに保存せず、検索のたびにAPIから取得する設計です。データの二重管理を避け、常に最新の情報を表示します
+            </li>
         </ul>
     </div>
 
@@ -152,7 +199,7 @@
     </div>
 
     <div class="mb-3 d-flex flex-wrap gap-3">
-        <a href="https://github.com/TechCat-Hello/quake_viz.git" class="btn btn-outline-dark btn-lg" target="_blank">
+        <a href="https://github.com/TechCat-Hello/quake_viz" class="btn btn-outline-dark btn-lg" target="_blank">
             GitHubでコードを見る
         </a>
         <a href="https://quake-viz.onrender.com/login/" class="btn btn-primary btn-lg" target="_blank">
@@ -164,7 +211,8 @@
         <strong>【デモログイン情報】</strong><br>
         ユーザー名：<code>demo_user</code><br>
         パスワード：<code>Demo2025!</code><br>
-        ※ログイン画面で上記の情報をご入力ください。
+        ※ログイン画面で上記の情報をご入力ください。<br>
+        ※公開範囲を限定するため、新規登録機能は無効化しています。
     </div>
 
     <a href="{% url 'portfolio:apps_list' %}" class="btn btn-link mt-4">← アプリ一覧に戻る</a>

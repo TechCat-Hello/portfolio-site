@@ -124,8 +124,10 @@
             <li class="list-group-item"><strong>リアルタイム同期:</strong> WebSocketを使用し、複数ユーザーの操作を瞬時に反映</li>
             <li class="list-group-item"><strong>権限管理:</strong> 管理者と一般ユーザーで異なる操作権限を設定</li>
             <li class="list-group-item"><strong>直感的なUI:</strong> Material-UIとドラッグ&ドロップで使いやすいインターフェース</li>
-            <li class="list-group-item"><strong>JWT認証:</strong> セキュアなトークンベース認証システム</li>
+            <li class="list-group-item"><strong>JWT認証:</strong> トークンベースの認証。有効期限切れはリフレッシュトークンで自動更新</li>
+            <li class="list-group-item"><strong>パスワードリセット:</strong> 登録済みメールアドレスに再設定用リンクを送信。リンクには有効期限があり、1度使用すると失効</li>
             <li class="list-group-item"><strong>Slack連携:</strong> タスクの追加・編集・完了など、主要なイベントをSlackへ自動通知</li>
+            <li class="list-group-item"><strong>進捗グラフ:</strong> ステータス別の進捗をプログレスバーで表示</li>
         </ul>
     </div>
 
@@ -133,11 +135,29 @@
         <h2 class="section-title">開発時の工夫と技術的ポイント</h2>
         <ul class="list-group">
             <li class="list-group-item">WebSocket通信により、複数ユーザーがタスクを同時編集しても瞬時に全員の画面へ反映される仕組みを実装（Django ChannelsとReactの連携）</li>
-            <li class="list-group-item">JWT認証をWebSocketミドルウェアに組み込み、未認証ユーザーからの接続を遮断し、セキュリティを確保</li>
+            <li class="list-group-item">
+                <strong>WebSocketの認証は、接続直後に送られる最初のメッセージでJWTを検証する方式にしました。</strong>
+                認証が完了するまで他の操作を受け付けず、トークンが無い場合や検証できない場合は接続を切断します。
+                接続URLのクエリ文字列にトークンを載せる方法と違い、トークンがアクセスログに残りません
+            </li>
+            <li class="list-group-item">
+                <strong>楽観的UI更新。</strong>
+                サーバーの応答を待たずに画面を先に更新し、エラーが返った場合のみ元の状態へ戻します
+            </li>
             <li class="list-group-item">タスクのドラッグ&ドロップによる順序変更機能を実装し、並び替え時にWebSocketで全クライアントへリアルタイム配信</li>
             <li class="list-group-item">タスクステータス変更時にSlack通知を自動送信し、チーム全体への情報共有を即座に実現（Slack API連携）</li>
-            <li class="list-group-item">ユーザー権限（管理者 / 一般ユーザー）に応じてタスクの編集・削除権限を制御し、作成者以外の操作を適切に制限</li>
-            <li class="list-group-item">Material-UIを活用した手描き風アンダーラインやグラデーション背景など、モダンでポートフォリオ映えするUIデザインを採用</li>
+            <li class="list-group-item">
+                <strong>権限の分離。</strong>
+                管理者であっても他ユーザーのタスクの編集・削除はできず、同一ステータス内での並び替えのみを許可しています
+            </li>
+            <li class="list-group-item">
+                <strong>認証エンドポイントの保護。</strong>
+                登録APIにIPあたり5回/時のレート制限とパスワード強度の検証をかけ、パスワード再設定リンクの有効期限も短く設定しています
+            </li>
+            <li class="list-group-item">バックエンドとフロントエンドの自動テストをGitHub Actionsで実行しています</li>
+            <li class="list-group-item">
+                旧構成（Render + Supabase）からAWSへ移行し、CloudFrontを単一の入口として静的配信（S3）とAPI / WebSocket通信（ALB → EC2 → RDS）を振り分ける構成にしました
+            </li>
         </ul>
     </div>
 
@@ -157,6 +177,11 @@
         <div class="mb-5 text-center">
             <img src="{% static 'screenshots/tasksync_slack-notification.png' %}" class="img-fluid rounded shadow" alt="TaskSync Slack通知">
             <div class="screenshot-caption">タスクの更新をリアルタイムでSlackに通知</div>
+        </div>
+
+        <div class="mb-5 text-center">
+            <img src="{% static 'screenshots/tasksync_permission_error.png' %}" class="img-fluid rounded shadow" alt="TaskSync 権限エラーの表示">
+            <div class="screenshot-caption">作成者以外がタスク名を編集しようとした場合は、エラーメッセージを表示します</div>
         </div>
     </div>
 
