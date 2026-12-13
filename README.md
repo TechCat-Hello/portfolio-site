@@ -169,6 +169,7 @@ python -m piptools compile requirements.in -o requirements.txt
 - **API連携**: USGS Earthquake API / World Bank API / Slack API
 - **PDF・CSV・Excel出力**: WeasyPrint / Python標準モジュール / Djangoの出力機能
 - **Webアプリ開発**: ユーザー認証（セッション / JWT） / CRUD処理 / ダッシュボード分岐 / 管理者機能 / 権限制御
+- **テスト・CI/CD**: Pytest / Djangoテストフレームワーク / Selenium / GitHub Actions / Jenkins / テスト自動化ツール開発
 - **開発環境・ツール**: VSCode / Visual Studio / Git / GitHub Actions
 - **OS・CLI**: Linux / Bash
 - **ドキュメント作成・整理**: Markdown / PukiWiki / 英語文献との照合表作成
